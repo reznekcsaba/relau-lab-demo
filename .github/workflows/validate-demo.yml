@@ -1,0 +1,31 @@
+name: RELAU manifest ellenőrzés
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kustomize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Konfiguráció előállítása
+        shell: bash
+        run: |
+          url=https://dl.k8s.io/release/v1.35.5/bin/linux/amd64/kubectl
+          curl -fsSLo kubectl "$url"
+          curl -fsSLo kubectl.sha256 "$url.sha256"
+          printf '%s  kubectl\n' "$(cat kubectl.sha256)" | sha256sum --check
+          chmod +x kubectl
+          ./kubectl kustomize app > rendered.yaml
+          test -s rendered.yaml
